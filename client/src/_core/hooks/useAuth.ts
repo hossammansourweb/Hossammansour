@@ -1,6 +1,8 @@
 import { startLogin } from "@/const";
+import { firebaseAuth } from "@/lib/firebaseClient";
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
+import { signOut as firebaseSignOut } from "firebase/auth";
 import { useCallback, useEffect, useMemo } from "react";
 
 type UseAuthOptions = {
@@ -39,6 +41,7 @@ export function useAuth(options?: UseAuthOptions) {
       }
       throw error;
     } finally {
+      await firebaseSignOut(firebaseAuth).catch(() => undefined);
       // Clear the Preview auto-login token mirrored into sessionStorage, so
       // header-based sessions (Safari ITP / WebView) are logged out too. The
       // backend cookie is cleared by the logout mutation.

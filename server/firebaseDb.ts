@@ -1,4 +1,5 @@
-import { cert, getApp, getApps, initializeApp } from "firebase-admin/app";
+import { cert, getApp, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getAuth as getFirebaseAdminAuth } from "firebase-admin/auth";
 import { getFirestore, type DocumentData, type Firestore } from "firebase-admin/firestore";
 
 type Role = "user" | "admin" | "receptionist" | "content_editor";
@@ -31,14 +32,32 @@ function asDate(value: unknown, fallback = new Date()) {
   return Number.isNaN(parsed.getTime()) ? fallback : parsed;
 }
 
-export function getFirebaseDb() {
-  if (firestore) return firestore;
+export function getFirebaseApp(): App {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("إعداد Firebase الخادمي غير متاح.");
   const serviceAccount = JSON.parse(raw);
-  const app = getApps().some(app => app.name === "clinic-firebase") ? getApp("clinic-firebase") : initializeApp({ credential: cert(serviceAccount) }, "clinic-firebase");
+  return getApps().some(app => app.name === "clinic-firebase") ? getApp("clinic-firebase") : initializeApp({ credential: cert(serviceAccount) }, "clinic-firebase");
+}
+
+export function getFirebaseDb() {
+  if (firestore) return firestore;
+  const app = getFirebaseApp();
   firestore = getFirestore(app);
   return firestore;
+}
+
+export type GoogleFirebaseIdentity = { uid: string; name: string | null; email: string };
+
+export async function verifyGoogleFirebaseIdToken(idToken: string): Promise<GoogleFirebaseIdentity> {
+  const decoded = await getFirebaseAdminAuth(getFirebaseApp()).verifyIdToken(idToken, true);
+  if (decoded.firebase?.sign_in_provider !== "google.com" || decoded.email_verified !== true || typeof decoded.email !== "string" || !decoded.email.trim()) {
+    throw new Error("رمز الدخول لا يعود لمزوّد Google.");
+  }
+  return {
+    uid: decoded.uid,
+    name: typeof decoded.name === "string" && decoded.name.trim() ? decoded.name.trim() : null,
+    email: decoded.email.trim(),
+  };
 }
 
 function collection(name: CollectionName) { return getFirebaseDb().collection(name); }
@@ -81,6 +100,44 @@ export async function upsertUser(input: Partial<FirebaseUser> & Pick<FirebaseUse
 export async function getUserByOpenId(openId: string) {
   const snapshot = await collection("users").where("openId", "==", openId).limit(1).get();
   return snapshot.empty ? undefined : normalizeUser(docTo<FirebaseUser>(snapshot.docs[0]));
+}
+export async function getUsersByEmail(email: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) return [];
+  const users = (await all<FirebaseUser>("users")).map(normalizeUser);
+  return users.filter(user => user.email?.trim().toLowerCase() === normalizedEmail);
+}
+
+export async function getOrCreateGoogleUser(identity: GoogleFirebaseIdentity) {
+  const db = getFirebaseDb();
+  const identityRef = db.collection("authIdentities").doc(`google_${identity.uid}`);
+  const existingIdentity = await identityRef.get();
+  const mappedOpenId = existingIdentity.data()?.openId;
+  if (typeof mappedOpenId === "string") {
+    const mappedUser = await getUserByOpenId(mappedOpenId);
+    if (mappedUser) {
+      await upsertUser({ openId: mappedUser.openId, name: identity.name ?? mappedUser.name, email: mappedUser.email ?? identity.email, loginMethod: "google", lastSignedIn: new Date() });
+      return (await getUserByOpenId(mappedUser.openId))!;
+    }
+  }
+
+  const matchedUsers = await getUsersByEmail(identity.email);
+  if (matchedUsers.length > 1) {
+    throw new Error("تعذر ربط Google تلقائيًا لأن أكثر من حساب يستخدم البريد نفسه. يرجى التواصل مع إدارة العيادة.");
+  }
+  const matchedUser = matchedUsers[0];
+  if (matchedUser) {
+    await identityRef.set({ provider: "google.com", providerUid: identity.uid, openId: matchedUser.openId, userId: matchedUser.id, email: identity.email, createdAt: new Date(), updatedAt: new Date() }, { merge: true });
+    await upsertUser({ openId: matchedUser.openId, name: identity.name ?? matchedUser.name, email: matchedUser.email ?? identity.email, loginMethod: "google", lastSignedIn: new Date() });
+    return (await getUserByOpenId(matchedUser.openId))!;
+  }
+
+  const openId = `firebase:${identity.uid}`;
+  await upsertUser({ openId, name: identity.name, email: identity.email, loginMethod: "google", lastSignedIn: new Date() });
+  const createdUser = await getUserByOpenId(openId);
+  if (!createdUser) throw new Error("تعذر إنشاء حساب Google.");
+  await identityRef.set({ provider: "google.com", providerUid: identity.uid, openId: createdUser.openId, userId: createdUser.id, email: identity.email, createdAt: new Date(), updatedAt: new Date() }, { merge: true });
+  return createdUser;
 }
 const normalizeUser = (user: FirebaseUser): FirebaseUser => ({ ...user, name: user.name ?? null, email: user.email ?? null, phone: user.phone ?? null, loginMethod: user.loginMethod ?? null, role: user.role ?? "user", createdAt: asDate(user.createdAt), updatedAt: asDate(user.updatedAt), lastSignedIn: asDate(user.lastSignedIn) });
 const normalizeService = (row: Service): Service => ({ ...row, details: row.details ?? null, imageUrl: row.imageUrl ?? null, priceCents: row.priceCents ?? null, createdAt: asDate(row.createdAt), updatedAt: asDate(row.updatedAt) });
