@@ -242,6 +242,11 @@ export async function saveContent(input: { contentKey: string; value: unknown; i
   await db.insert(contentEntries).values(input).onDuplicateKeyUpdate({ set: { value: input.value, isVisible: input.isVisible, updatedByUserId: input.updatedByUserId } });
 }
 
+export async function removeContent(contentKey: string) {
+  const db = databaseRequired(await getDb());
+  await db.delete(contentEntries).where(eq(contentEntries.contentKey, contentKey));
+}
+
 export async function updatePatientProfile(input: { id: number; name?: string; email?: string; phone?: string }) {
   const db = databaseRequired(await getDb());
   await db.update(users).set({ name: input.name, email: input.email, phone: input.phone }).where(eq(users.id, input.id));
