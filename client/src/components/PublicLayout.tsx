@@ -1,7 +1,7 @@
 import { startLogin } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Link, useLocation } from "wouter";
-import { CalendarDays, Home, Menu, Moon, Phone, Stethoscope, Sun, UserRound, X } from "lucide-react";
+import { CalendarCheck, CalendarDays, Home, Menu, Moon, Phone, Stethoscope, Sun, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const mark = "/manus-storage/hossam-clinic-mark_29ffb774.png";
@@ -26,10 +26,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     <main className="patient-mobile-main">{children}</main>
     <footer className="site-footer"><div className="shell footer__top"><div className="footer-brand"><img src={mark} alt="رمز العيادة" /><div><b>د. حسام منصور أبوكل</b><span>عيادة جراحة العظام</span></div></div><div className="footer__links"><Link href="/privacy-policy">الخصوصية</Link><Link href="/terms">الشروط</Link><Link href="/cancellation-policy">الإلغاء</Link><Link href="/medical-disclaimer">تنبيه طبي</Link></div><a className="footer-phone" href="tel:01113244403"><Phone size={18}/> للطوارئ 01113244403</a></div><div className="shell footer__bottom"><span>© 2026 عيادة الدكتور حسام منصور أبوكل</span><span>منصة حجز عربية مهيأة للهواتف</span></div></footer>
     <nav className="patient-bottom-nav" aria-label="تنقل المريض السريع">
-      <Link href="/" className={location === "/" ? "patient-bottom-nav__item active" : "patient-bottom-nav__item"} aria-current={location === "/" ? "page" : undefined}><Home size={19}/><span>الرئيسية</span></Link>
-      <Link href="/services" className={location === "/services" ? "patient-bottom-nav__item active" : "patient-bottom-nav__item"} aria-current={location === "/services" ? "page" : undefined}><Stethoscope size={19}/><span>الخدمات</span></Link>
-      <Link href="/book-appointment" className={location === "/book-appointment" ? "patient-bottom-nav__book active" : "patient-bottom-nav__book"} aria-current={location === "/book-appointment" ? "page" : undefined}><CalendarDays size={21}/><span>احجز</span></Link>
-      <Link href={user ? "/dashboard" : "/login"} className={location === "/dashboard" || location === "/profile" || location === "/login" ? "patient-bottom-nav__item active" : "patient-bottom-nav__item"} aria-current={location === "/dashboard" || location === "/profile" ? "page" : undefined}><UserRound size={19}/><span>{user ? "حسابي" : "دخول"}</span></Link>
+      <Link href="/" className={location === "/" ? "patient-bottom-nav__item active" : "patient-bottom-nav__item"} aria-current={location === "/" ? "page" : undefined}><Home size={20}/><span>الرئيسية</span></Link>
+      <Link href="/services" className={location === "/services" ? "patient-bottom-nav__item active" : "patient-bottom-nav__item"} aria-current={location === "/services" ? "page" : undefined}><Stethoscope size={20}/><span>الخدمات</span></Link>
+      <Link href="/book-appointment" className={location === "/book-appointment" ? "patient-bottom-nav__book active" : "patient-bottom-nav__book"} aria-current={location === "/book-appointment" ? "page" : undefined}><CalendarCheck size={22}/><span>حجز موعد</span></Link>
+      <Link href={user ? "/dashboard" : "/login"} className={location === "/dashboard" || location === "/profile" || location === "/login" ? "patient-bottom-nav__item active" : "patient-bottom-nav__item"} aria-current={location === "/dashboard" || location === "/profile" ? "page" : undefined}><UserRound size={20}/><span>{user ? "حسابي" : "دخول"}</span></Link>
     </nav>
   </div>;
 }
