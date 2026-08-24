@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Bell, Building2, CalendarDays, ClipboardList, FileText, History, LayoutDashboard, LogOut, PanelLeft, Settings, SlidersHorizontal, Stethoscope, Users } from "lucide-react";
+import { Bell, Building2, CalendarDays, ClipboardList, FileText, History, LayoutDashboard, LogOut, Menu, PanelLeft, Settings, SlidersHorizontal, Stethoscope, Users, X } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -115,7 +115,7 @@ function DashboardLayoutContent({
 }: DashboardLayoutContentProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
-  const { state, toggleSidebar } = useSidebar();
+  const { state, toggleSidebar, openMobile, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -161,9 +161,9 @@ function DashboardLayoutContent({
   return (
     <>
       <div className="relative" ref={sidebarRef}>
-          <Sidebar
+        {!isMobile && <Sidebar
           side="right"
-          collapsible={isMobile ? "offcanvas" : "icon"}
+          collapsible="icon"
           className="border-r-0"
           disableTransition={isResizing}
         >
@@ -194,10 +194,7 @@ function DashboardLayoutContent({
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
                       isActive={isActive}
-                      onClick={() => {
-                        setLocation(item.path);
-                        if (isMobile) toggleSidebar();
-                      }}
+                      onClick={() => setLocation(item.path)}
                       tooltip={item.label}
                       className={`h-10 transition-all font-normal`}
                     >
@@ -242,7 +239,15 @@ function DashboardLayoutContent({
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarFooter>
-        </Sidebar>
+        </Sidebar>}
+        {isMobile && <MobileAdminDrawer
+          open={openMobile}
+          activePath={location}
+          userName={user?.name || "مدير العيادة"}
+          onClose={() => setOpenMobile(false)}
+          onNavigate={(path) => { setLocation(path); setOpenMobile(false); }}
+          onLogout={logout}
+        />}
         {!isMobile && <div
           className={`absolute top-0 left-0 w-1 h-full cursor-col-resize hover:bg-primary/20 transition-colors ${isCollapsed ? "hidden" : ""}`}
           onMouseDown={() => {
@@ -257,7 +262,7 @@ function DashboardLayoutContent({
         {isMobile && (
           <div className="admin-mobile-bar flex border-b h-15 items-center justify-between bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
             <div className="flex items-center gap-2">
-              <SidebarTrigger className="h-10 w-10 rounded-xl bg-background border border-border shadow-sm" />
+              <button className="admin-mobile-menu-button" onClick={() => setOpenMobile(true)} aria-label="فتح قائمة الإدارة"><Menu size={21} /></button>
               <div className="flex items-center gap-3">
                 <div className="flex flex-col gap-1">
                   <span className="tracking-tight text-foreground font-semibold text-sm">
@@ -272,4 +277,30 @@ function DashboardLayoutContent({
       </SidebarInset>
     </>
   );
+}
+
+function MobileAdminDrawer({
+  open,
+  activePath,
+  userName,
+  onClose,
+  onNavigate,
+  onLogout,
+}: {
+  open: boolean;
+  activePath: string;
+  userName: string;
+  onClose: () => void;
+  onNavigate: (path: string) => void;
+  onLogout: () => void;
+}) {
+  if (!open) return null;
+  return <div className="admin-mobile-drawer" dir="rtl">
+    <button className="admin-mobile-drawer__scrim" onClick={onClose} aria-label="إغلاق قائمة الإدارة" />
+    <aside className="admin-mobile-drawer__panel" aria-label="تنقل الإدارة">
+      <header className="admin-mobile-drawer__header"><div><span>إدارة العيادة</span><small>{userName}</small></div><button onClick={onClose} aria-label="إغلاق القائمة"><X size={21}/></button></header>
+      <nav className="admin-mobile-drawer__nav">{menuItems.map(item => { const active = activePath === item.path; return <button key={item.path} className={active ? "active" : ""} onClick={() => onNavigate(item.path)}><item.icon size={19}/><span>{item.label}</span></button>; })}</nav>
+      <footer className="admin-mobile-drawer__footer"><button onClick={onLogout}><LogOut size={18}/><span>تسجيل الخروج</span></button></footer>
+    </aside>
+  </div>;
 }
