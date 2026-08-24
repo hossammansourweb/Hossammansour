@@ -4,8 +4,8 @@ import axios, { type AxiosInstance } from "axios";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
-import type { User } from "../../drizzle/schema";
-import * as db from "../db";
+import type { FirebaseUser as User } from "../firebaseDb";
+import * as db from "../firebaseDb";
 import { ENV } from "./env";
 import type {
   ExchangeTokenRequest,

@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import * as db from "../db";
+import * as db from "../firebaseDb";
 import { adminProcedure, protectedProcedure, publicProcedure, router, staffProcedure } from "../_core/trpc";
 
 const bookingStatus = z.enum(["new", "confirmed", "completed", "cancelled", "no_show"]);

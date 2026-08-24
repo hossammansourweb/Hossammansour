@@ -1,5 +1,5 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import type { User } from "../../drizzle/schema";
+import type { FirebaseUser as User } from "../firebaseDb";
 import { sdk } from "./sdk";
 
 export type TrpcContext = {
