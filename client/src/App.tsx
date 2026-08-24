@@ -65,6 +65,20 @@ function ScrollToTop() {
   return null;
 }
 
+function RouteTransition() {
+  const [location] = useLocation();
+  const isAdminRoute = location.startsWith("/admin");
+
+  return (
+    <div
+      key={location}
+      className={isAdminRoute ? "route-transition route-transition--instant" : "route-transition"}
+    >
+      <Router />
+    </div>
+  );
+}
+
 // NOTE: About Theme
 // - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
 //   to keep consistent foreground/background color across components
@@ -80,7 +94,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <ScrollToTop />
-          <Router />
+          <RouteTransition />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
