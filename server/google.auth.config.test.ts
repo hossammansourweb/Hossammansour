@@ -19,7 +19,7 @@ describe("Google Authentication configuration", () => {
       url: `https://identitytoolkit.googleapis.com/v2/projects/${serviceAccount.project_id}/defaultSupportedIdpConfigs`,
       method: "GET",
     });
-    const configResponse = await client.request<{ authorizedDomains?: string[] }>({
+    const configResponse = await client.request<{ authorizedDomains?: string[]; signIn?: { email?: { enabled?: boolean; passwordRequired?: boolean } } }>({
       url: `https://identitytoolkit.googleapis.com/v2/projects/${serviceAccount.project_id}/config`,
       method: "GET",
     });
@@ -27,5 +27,6 @@ describe("Google Authentication configuration", () => {
 
     expect(provider).toMatchObject({ enabled: true, clientId: configuredClientId });
     expect(configResponse.data.authorizedDomains).toContain("hossamclinic-czh5xenx.manus.space");
+    expect(configResponse.data.signIn?.email).toMatchObject({ enabled: true, passwordRequired: true });
   }, 30_000);
 });

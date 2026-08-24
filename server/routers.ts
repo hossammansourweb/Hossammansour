@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
+import { createEmailPasswordSession } from "./emailPasswordAuth";
 import { createGoogleSession } from "./googleAuth";
 import { publicProcedure, router } from "./_core/trpc";
 import { clinicRouter } from "./routers/clinic";
@@ -25,6 +26,17 @@ export const appRouter = router({
       } catch (error) {
         console.warn("[GoogleAuth] Sign-in rejected", error instanceof Error ? error.message : String(error));
         throw new TRPCError({ code: "UNAUTHORIZED", message: "تعذر التحقق من تسجيل الدخول عبر Google." });
+      }
+    }),
+    signInWithEmailPassword: publicProcedure.input(z.object({ idToken: z.string().min(100), phone: z.string().trim().min(8).max(24).optional() })).mutation(async ({ ctx, input }) => {
+      try {
+        const { sessionToken, user } = await createEmailPasswordSession(input.idToken, input.phone);
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
+        return { user };
+      } catch (error) {
+        console.warn("[EmailPasswordAuth] Sign-in rejected", error instanceof Error ? error.message : String(error));
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "تعذر التحقق من تسجيل الدخول بالبريد وكلمة المرور." });
       }
     }),
   }),

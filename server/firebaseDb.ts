@@ -47,6 +47,7 @@ export function getFirebaseDb() {
 }
 
 export type GoogleFirebaseIdentity = { uid: string; name: string | null; email: string };
+export type EmailPasswordFirebaseIdentity = { uid: string; name: string | null; email: string; emailVerified: boolean };
 
 export async function verifyGoogleFirebaseIdToken(idToken: string): Promise<GoogleFirebaseIdentity> {
   const decoded = await getFirebaseAdminAuth(getFirebaseApp()).verifyIdToken(idToken, true);
@@ -57,6 +58,19 @@ export async function verifyGoogleFirebaseIdToken(idToken: string): Promise<Goog
     uid: decoded.uid,
     name: typeof decoded.name === "string" && decoded.name.trim() ? decoded.name.trim() : null,
     email: decoded.email.trim(),
+  };
+}
+
+export async function verifyEmailPasswordFirebaseIdToken(idToken: string): Promise<EmailPasswordFirebaseIdentity> {
+  const decoded = await getFirebaseAdminAuth(getFirebaseApp()).verifyIdToken(idToken, true);
+  if (decoded.firebase?.sign_in_provider !== "password" || typeof decoded.email !== "string" || !decoded.email.trim()) {
+    throw new Error("رمز الدخول لا يعود لحساب البريد وكلمة المرور.");
+  }
+  return {
+    uid: decoded.uid,
+    name: typeof decoded.name === "string" && decoded.name.trim() ? decoded.name.trim() : null,
+    email: decoded.email.trim(),
+    emailVerified: decoded.email_verified === true,
   };
 }
 
@@ -137,6 +151,41 @@ export async function getOrCreateGoogleUser(identity: GoogleFirebaseIdentity) {
   const createdUser = await getUserByOpenId(openId);
   if (!createdUser) throw new Error("تعذر إنشاء حساب Google.");
   await identityRef.set({ provider: "google.com", providerUid: identity.uid, openId: createdUser.openId, userId: createdUser.id, email: identity.email, createdAt: new Date(), updatedAt: new Date() }, { merge: true });
+  return createdUser;
+}
+
+export async function getOrCreateEmailPasswordUser(identity: EmailPasswordFirebaseIdentity, phone?: string) {
+  const db = getFirebaseDb();
+  const identityRef = db.collection("authIdentities").doc(`password_${identity.uid}`);
+  const existingIdentity = await identityRef.get();
+  const mappedOpenId = existingIdentity.data()?.openId;
+  if (typeof mappedOpenId === "string") {
+    const mappedUser = await getUserByOpenId(mappedOpenId);
+    if (mappedUser) {
+      await upsertUser({ openId: mappedUser.openId, name: identity.name ?? mappedUser.name, email: mappedUser.email ?? identity.email, phone: phone ?? mappedUser.phone, loginMethod: "email_password", lastSignedIn: new Date() });
+      return (await getUserByOpenId(mappedUser.openId))!;
+    }
+  }
+
+  const matchedUsers = await getUsersByEmail(identity.email);
+  if (matchedUsers.length > 1) {
+    throw new Error("تعذر ربط الحساب تلقائيًا لأن أكثر من حساب يستخدم البريد نفسه. يرجى التواصل مع إدارة العيادة.");
+  }
+  const matchedUser = matchedUsers[0];
+  if (matchedUser) {
+    if (!identity.emailVerified) {
+      throw new Error("يرجى تأكيد البريد الإلكتروني أولًا قبل ربطه بحساب قائم.");
+    }
+    await identityRef.set({ provider: "password", providerUid: identity.uid, openId: matchedUser.openId, userId: matchedUser.id, email: identity.email, createdAt: new Date(), updatedAt: new Date() }, { merge: true });
+    await upsertUser({ openId: matchedUser.openId, name: identity.name ?? matchedUser.name, email: matchedUser.email ?? identity.email, phone: phone ?? matchedUser.phone, loginMethod: "email_password", lastSignedIn: new Date() });
+    return (await getUserByOpenId(matchedUser.openId))!;
+  }
+
+  const openId = `firebase:password:${identity.uid}`;
+  await upsertUser({ openId, name: identity.name, email: identity.email, phone, loginMethod: "email_password", lastSignedIn: new Date() });
+  const createdUser = await getUserByOpenId(openId);
+  if (!createdUser) throw new Error("تعذر إنشاء حساب البريد الإلكتروني.");
+  await identityRef.set({ provider: "password", providerUid: identity.uid, openId: createdUser.openId, userId: createdUser.id, email: identity.email, createdAt: new Date(), updatedAt: new Date() }, { merge: true });
   return createdUser;
 }
 const normalizeUser = (user: FirebaseUser): FirebaseUser => ({ ...user, name: user.name ?? null, email: user.email ?? null, phone: user.phone ?? null, loginMethod: user.loginMethod ?? null, role: user.role ?? "user", createdAt: asDate(user.createdAt), updatedAt: asDate(user.updatedAt), lastSignedIn: asDate(user.lastSignedIn) });

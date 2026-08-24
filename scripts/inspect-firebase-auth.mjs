@@ -37,5 +37,9 @@ console.log(JSON.stringify({
       }
     : null,
   authorizedDomains: configResponse.data?.authorizedDomains ?? [],
+  emailPassword: {
+    enabled: Boolean(configResponse.data?.signIn?.email?.enabled),
+    passwordRequired: Boolean(configResponse.data?.signIn?.email?.passwordRequired),
+  },
   providerCount: providers.length,
 }, null, 2));
