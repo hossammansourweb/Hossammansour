@@ -5,17 +5,47 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Admin from "./pages/Admin";
+import { AboutPage, ContactPage, FaqPage, LegalPage, LoginPage, ServicesPage } from "./pages/PublicPages";
+import { BookingPage, BookingSuccessPage } from "./pages/BookingPages";
+import { PatientDashboard, ProfilePage } from "./pages/PatientPages";
+import AdminWorkspace from "./pages/AdminWorkspace";
+import "./platform.css";
+import "./brand-enhancements.css";
 
 /** تصميم «عيادة الأفق الهادئ»: غلاف تطبيق بسيط يتيح واجهة عربية طبية هادئة. */
-
 function Router() {
+  // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
       <Route path={"/"} component={Home} />
-      <Route path={"/login"} component={Login} />
-      <Route path={"/admin"} component={Admin} />
+      <Route path={"/about"} component={AboutPage} />
+      <Route path={"/services"} component={ServicesPage} />
+      <Route path={"/book-appointment"} component={BookingPage} />
+      <Route path={"/booking-success"} component={BookingSuccessPage} />
+      <Route path={"/contact"} component={ContactPage} />
+      <Route path={"/faq"} component={FaqPage} />
+      <Route path={"/privacy-policy"}>{() => <LegalPage type="privacy" />}</Route>
+      <Route path={"/terms"}>{() => <LegalPage type="terms" />}</Route>
+      <Route path={"/cancellation-policy"}>{() => <LegalPage type="cancellation" />}</Route>
+      <Route path={"/medical-disclaimer"}>{() => <LegalPage type="disclaimer" />}</Route>
+      <Route path={"/login"}>{() => <LoginPage mode="login" />}</Route>
+      <Route path={"/register"}>{() => <LoginPage mode="register" />}</Route>
+      <Route path={"/forgot-password"}>{() => <LoginPage mode="forgot" />}</Route>
+      <Route path={"/reset-password"}>{() => <LoginPage mode="reset" />}</Route>
+      <Route path={"/dashboard"} component={PatientDashboard} />
+      <Route path={"/profile"} component={ProfilePage} />
+      <Route path={"/admin"} component={AdminWorkspace} />
+      <Route path={"/admin/appointments"} component={AdminWorkspace} />
+      <Route path={"/admin/calendar"} component={AdminWorkspace} />
+      <Route path={"/admin/schedule"} component={AdminWorkspace} />
+      <Route path={"/admin/services"} component={AdminWorkspace} />
+      <Route path={"/admin/branches"} component={AdminWorkspace} />
+      <Route path={"/admin/patients"} component={AdminWorkspace} />
+      <Route path={"/admin/users"} component={AdminWorkspace} />
+      <Route path={"/admin/content"} component={AdminWorkspace} />
+      <Route path={"/admin/notifications"} component={AdminWorkspace} />
+      <Route path={"/admin/audit-log"} component={AdminWorkspace} />
+      <Route path={"/admin/settings"} component={AdminWorkspace} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
