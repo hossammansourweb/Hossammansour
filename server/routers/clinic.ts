@@ -25,7 +25,7 @@ export const clinicRouter = router({
   }),
   patient: router({
     profile: protectedProcedure.query(({ ctx }) => ctx.user),
-    updateProfile: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(180).optional(), email: z.string().email().optional(), phone: z.string().trim().min(8).max(32).optional() })).mutation(async ({ ctx, input }) => { await db.updatePatientProfile({ id: ctx.user.id, ...input }); return { success: true }; }),
+    updateProfile: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(180), phone: z.string().trim().min(8).max(32) })).mutation(async ({ ctx, input }) => { await db.updatePatientProfile({ id: ctx.user.id, ...input }); return { success: true }; }),
     appointments: protectedProcedure.query(({ ctx }) => db.listPatientAppointments(ctx.user.id)),
     book: protectedProcedure.input(z.object({
       serviceId: z.number().int().positive(),
