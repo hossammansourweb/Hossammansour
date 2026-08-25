@@ -1,5 +1,6 @@
 import { firebaseAuth } from "@/lib/firebaseClient";
 import { trpc } from "@/lib/trpc";
+import { notify } from "@/lib/notifications";
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { FormEvent, useState } from "react";
@@ -38,6 +39,7 @@ export function EmailPasswordAuth({ mode, onSignedIn }: { mode: AuthMode; onSign
       if (mode === "forgot" || mode === "reset") {
         await sendPasswordResetEmail(firebaseAuth, email.trim());
         setNotice("أرسلنا رابطًا آمنًا لإعادة تعيين كلمة المرور إلى بريدك الإلكتروني.");
+        notify.success({ title: "تم إرسال رابط الاستعادة", description: "تحقق من بريدك الإلكتروني واتبع الرابط الآمن لإعادة تعيين كلمة المرور." });
         return;
       }
       const result = mode === "register"
@@ -50,7 +52,9 @@ export function EmailPasswordAuth({ mode, onSignedIn }: { mode: AuthMode; onSign
       const idToken = await result.user.getIdToken(true);
       await session.mutateAsync({ idToken, phone: mode === "register" ? phone.trim() : undefined });
     } catch (caught) {
-      setError(readableAuthError(caught));
+      const message = readableAuthError(caught);
+      setError(message);
+      notify.error({ title: "تعذر إكمال تسجيل الدخول", description: message });
     }
   };
 

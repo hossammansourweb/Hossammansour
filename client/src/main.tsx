@@ -6,6 +6,8 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
+import { failureNotificationForMutation, successNotificationForMutation } from "./lib/notificationMessages";
+import { notifyForMutationEvent } from "./lib/mutationNotifications";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -35,6 +37,7 @@ queryClient.getMutationCache().subscribe(event => {
     redirectToLoginIfUnauthorized(error);
     console.error("[API Mutation Error]", error);
   }
+  notifyForMutationEvent(event);
 });
 
 const trpcClient = trpc.createClient({

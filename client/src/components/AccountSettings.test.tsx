@@ -9,6 +9,14 @@ const testState = vi.hoisted(() => ({
   user: { name: "الاسم السابق", phone: "01000000000", email: "patient@example.test" },
 }));
 
+const firebaseState = vi.hoisted(() => ({
+  currentUser: null as null | { email: string; providerData: Array<{ providerId: string }> },
+  reauthenticate: vi.fn(),
+  updatePassword: vi.fn(),
+}));
+
+const toastSpies = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
 vi.mock("@/_core/hooks/useAuth", () => ({
   useAuth: () => ({
     user: testState.user,
@@ -17,7 +25,11 @@ vi.mock("@/_core/hooks/useAuth", () => ({
   }),
 }));
 
-vi.mock("@/lib/firebaseClient", () => ({ firebaseAuth: { currentUser: null } }));
+vi.mock("@/lib/firebaseClient", () => ({ firebaseAuth: firebaseState }));
+
+vi.mock("@/lib/notifications", () => ({
+  notify: { success: toastSpies.success, error: toastSpies.error, warning: vi.fn(), info: vi.fn() },
+}));
 
 vi.mock("@/lib/trpc", () => ({
   trpc: {
@@ -33,12 +45,12 @@ vi.mock("@/lib/trpc", () => ({
 
 vi.mock("firebase/auth", () => ({
   EmailAuthProvider: { credential: vi.fn() },
-  onAuthStateChanged: vi.fn((_auth, listener: (user: null) => void) => {
-    listener(null);
+  onAuthStateChanged: vi.fn((_auth, listener: (user: typeof firebaseState.currentUser) => void) => {
+    listener(firebaseState.currentUser);
     return vi.fn();
   }),
-  reauthenticateWithCredential: vi.fn(),
-  updatePassword: vi.fn(),
+  reauthenticateWithCredential: firebaseState.reauthenticate,
+  updatePassword: firebaseState.updatePassword,
   updateProfile: vi.fn(),
 }));
 
@@ -48,6 +60,11 @@ describe("AccountSettingsPage", () => {
   beforeEach(() => {
     testState.mutateAsync.mockReset();
     testState.refresh.mockReset();
+    firebaseState.currentUser = null;
+    firebaseState.reauthenticate.mockReset();
+    firebaseState.updatePassword.mockReset();
+    toastSpies.success.mockReset();
+    toastSpies.error.mockReset();
   });
 
   afterEach(() => cleanup());
@@ -71,5 +88,42 @@ describe("AccountSettingsPage", () => {
     expect(name.value).toBe("الاسم الجديد");
     expect(phone.value).toBe("01012345678");
     unmount();
+  });
+
+  it("shows one success toast after Firebase verifies and changes a password", async () => {
+    firebaseState.currentUser = { email: "patient@example.test", providerData: [{ providerId: "password" }] };
+    firebaseState.reauthenticate.mockResolvedValueOnce(undefined);
+    firebaseState.updatePassword.mockResolvedValueOnce(undefined);
+    render(<AccountSettingsPage />);
+
+    fireEvent.change(screen.getByLabelText("كلمة المرور الحالية"), { target: { value: "Clinic!Old2026" } });
+    fireEvent.change(screen.getByLabelText(/^كلمة المرور الجديدة/), { target: { value: "Clinic!New2026" } });
+    fireEvent.change(screen.getByLabelText("تأكيد كلمة المرور الجديدة"), { target: { value: "Clinic!New2026" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText("كلمة المرور الحالية").closest("form")!);
+      await Promise.resolve();
+    });
+
+    expect(firebaseState.updatePassword).toHaveBeenCalledTimes(1);
+    expect(toastSpies.success).toHaveBeenCalledTimes(1);
+    expect(toastSpies.success).toHaveBeenCalledWith(expect.objectContaining({ title: "تم تغيير كلمة المرور" }));
+  });
+
+  it("shows one safe error toast and does not change the password when reauthentication fails", async () => {
+    firebaseState.currentUser = { email: "patient@example.test", providerData: [{ providerId: "password" }] };
+    firebaseState.reauthenticate.mockRejectedValueOnce({ code: "auth/invalid-credential" });
+    render(<AccountSettingsPage />);
+
+    fireEvent.change(screen.getByLabelText("كلمة المرور الحالية"), { target: { value: "Wrong!Password2026" } });
+    fireEvent.change(screen.getByLabelText(/^كلمة المرور الجديدة/), { target: { value: "Clinic!New2026" } });
+    fireEvent.change(screen.getByLabelText("تأكيد كلمة المرور الجديدة"), { target: { value: "Clinic!New2026" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText("كلمة المرور الحالية").closest("form")!);
+      await Promise.resolve();
+    });
+
+    expect(firebaseState.updatePassword).not.toHaveBeenCalled();
+    expect(toastSpies.error).toHaveBeenCalledTimes(1);
+    expect(toastSpies.error).toHaveBeenCalledWith(expect.objectContaining({ title: "تعذر تغيير كلمة المرور", description: "كلمة المرور الحالية غير صحيحة." }));
   });
 });

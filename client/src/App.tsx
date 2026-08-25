@@ -13,6 +13,8 @@ import { PatientDashboard, ProfilePage } from "./pages/PatientPages";
 import AdminWorkspace from "./pages/AdminWorkspace";
 import "./platform.css";
 import "./brand-enhancements.css";
+import "./interface-polish.css";
+import "./toast.css";
 
 /** تصميم «عيادة الأفق الهادئ»: غلاف تطبيق بسيط يتيح واجهة عربية طبية هادئة. */
 function Router() {

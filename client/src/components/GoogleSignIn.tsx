@@ -3,6 +3,7 @@ import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { notify } from "@/lib/notifications";
 
 type GoogleCredentialResponse = { credential?: string };
 type GoogleAccounts = {
@@ -58,6 +59,7 @@ export function GoogleSignIn({ showOneTap = true, onSignedIn }: { showOneTap?: b
     const completeGoogleSignIn = async (response: GoogleCredentialResponse) => {
       if (!response.credential || !active) {
         setMessage("لم يصل رمز تسجيل Google. حاول مرة أخرى.");
+        notify.warning({ title: "لم يكتمل تسجيل Google", description: "لم يصل رمز الدخول. حاول مرة أخرى من زر Google." });
         return;
       }
       setMessage(null);
@@ -69,6 +71,7 @@ export function GoogleSignIn({ showOneTap = true, onSignedIn }: { showOneTap?: b
       } catch (error) {
         console.warn("[GoogleAuth] Client sign-in failed", error);
         setMessage("تعذر إكمال تسجيل الدخول عبر Google. يرجى المحاولة مجددًا.");
+        notify.error({ title: "تعذر تسجيل الدخول عبر Google", description: "لم يتم فتح جلسة جديدة. حاول مرة أخرى." });
       }
     };
 
@@ -91,7 +94,10 @@ export function GoogleSignIn({ showOneTap = true, onSignedIn }: { showOneTap?: b
           if (notification.isNotDisplayed() || notification.isSkippedMoment()) return;
         });
       }
-    }).catch(() => setMessage("تعذر تحميل خدمة Google. تحقق من اتصال الإنترنت ثم أعد المحاولة."));
+    }).catch(() => {
+      setMessage("تعذر تحميل خدمة Google. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+      notify.error({ title: "تعذر تحميل خدمة Google", description: "تحقق من اتصال الإنترنت ثم أعد المحاولة." });
+    });
 
     return () => {
       active = false;

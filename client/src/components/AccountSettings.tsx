@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import "@/account-settings.css";
 import { firebaseAuth } from "@/lib/firebaseClient";
 import { readablePasswordError, readableProfileSaveError } from "@/lib/accountPasswordErrors";
+import { notify } from "@/lib/notifications";
 import { trpc } from "@/lib/trpc";
 import { EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, updatePassword, updateProfile as updateFirebaseProfile } from "firebase/auth";
 import { CheckCircle2, CircleAlert, Edit3, KeyRound, Loader2, LockKeyhole, LogOut, ShieldCheck, UserRound } from "lucide-react";
@@ -58,8 +59,11 @@ export function AccountSettingsPage() {
       await updatePassword(currentUser, passwordForm.next);
       setPasswordForm({ current: "", next: "", confirm: "" });
       setPasswordNotice("تم تغيير كلمة المرور بنجاح. ستبقى جلستك الحالية آمنة ونشطة.");
+      notify.success({ title: "تم تغيير كلمة المرور", description: "تم تأمين كلمة المرور الجديدة، وستبقى جلستك الحالية نشطة." });
     } catch (caught) {
-      setPasswordError(readablePasswordError(caught));
+      const message = readablePasswordError(caught);
+      setPasswordError(message);
+      notify.error({ title: "تعذر تغيير كلمة المرور", description: message });
     } finally {
       setPasswordSaving(false);
     }
